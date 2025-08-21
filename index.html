@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Learn with Varma — Python Playground</title>
+  <meta name="description" content="Run beginner Python programs in the browser with input() support. Single-file site for GitHub Pages."/>
+  <style>
+    :root{
+      --bg:#0b1020; --panel:#121833; --ink:#e8ebff; --muted:#98a2ff; --accent:#6ee7b7; --accent2:#a78bfa; --danger:#ff6b6b;
+      --shadow:0 10px 30px rgba(0,0,0,.35);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;background:linear-gradient(180deg,#0b1020 0%, #0f1530 100%);color:var(--ink);font:500 16px/1.4 system-ui, -apple-system, Segoe UI, Roboto, Inter, "Helvetica Neue", Arial}
+    a{color:var(--accent)}
+    .container{max-width:1200px;margin:0 auto;padding:24px}
+    header{display:flex;align-items:center;gap:16px;justify-content:space-between;margin-bottom:16px}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:44px;height:44px;border-radius:12px;background:radial-gradient(circle at 30% 30%, #6ee7b7, transparent 50%),
+           radial-gradient(circle at 70% 70%, #a78bfa, transparent 50%), #1b2045;box-shadow:var(--shadow)}
+    h1{font-size:clamp(20px,3vw,28px);margin:0}
+    .pill{background:#1a224c;border:1px solid #2a3370;color:var(--muted);padding:6px 10px;border-radius:999px;font-size:12px}
+
+    .grid{display:grid;grid-template-columns: 320px 1fr; gap:16px}
+    .panel{background:var(--panel);border:1px solid #27306a;border-radius:16px;box-shadow:var(--shadow)}
+    .panel h2{margin:0;padding:16px 16px 0;font-size:18px;color:#dbe1ff}
+    .panel .body{padding:16px}
+
+    .sidebar{max-height:calc(100vh - 160px);overflow:auto}
+    .course-list{list-style:none;margin:0;padding:0}
+    .course-list li{border-top:1px solid #263067}
+    .course-list button{all:unset;display:block;width:100%;padding:12px 14px;cursor:pointer;color:#d7dcff}
+    .course-list button:hover{background:#1a2252}
+
+    textarea.code{width:100%;height:320px;background:#0c1334;color:#e6eaff;border:1px solid #2a3370;border-radius:12px;padding:12px;font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;font-size:14px}
+    textarea.stdin{width:100%;height:100px;background:#0c1334;color:#e6eaff;border:1px solid #2a3370;border-radius:12px;padding:10px;font-family:ui-monospace, monospace}
+
+    .toolbar{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+    .btn{background:#1c255a;border:1px solid #2a3370;color:#e9ecff;padding:10px 14px;border-radius:10px;cursor:pointer}
+    .btn:hover{filter:brightness(1.05)}
+    .btn.primary{background:linear-gradient(135deg, #6ee7b7, #a78bfa);border:0;color:#0b0f25;font-weight:800}
+    .btn.danger{background:#3a1930;border-color:#63234f;color:#ffdbe7}
+
+    .console{background:#030815;border:1px solid #2a3370;color:#d2d8ff;padding:12px;border-radius:12px;height:240px;overflow:auto;font-family:ui-monospace, monospace}
+
+    .status{display:flex;align-items:center;gap:8px;font-size:14px;color:#b9c0ff}
+    .dot{width:10px;height:10px;border-radius:50%}
+    .dot.red{background:#ff6b6b}
+    .dot.green{background:#37f07b}
+
+    /* Auth modal */
+    .modal-backdrop{position:fixed;inset:0;background:rgba(8,10,25,.72);backdrop-filter: blur(6px);display:flex;align-items:center;justify-content:center;z-index:9999}
+    .modal{width:min(560px,92vw);background:var(--panel);border:1px solid #2a3370;border-radius:18px;box-shadow:var(--shadow);padding:20px}
+    .modal h3{margin:0 0 8px}
+    .field{display:grid;gap:6px;margin:10px 0}
+    .field input{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #2a3370;background:#0c1334;color:#e6eaff}
+    .otp-note{font-size:13px;color:#b8c1ff}
+    .hidden{display:none !important}
+    .footer{margin-top:8px;font-size:12px;color:#9aa3ff}
+    .tag{display:inline-block;background:#0f1640;border:1px dashed #2a3370;border-radius:8px;padding:4px 8px;color:#b8c1ff}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo" aria-hidden="true"></div>
+        <div>
+          <h1>Learn with Varma — Python Playground</h1>
+          <div class="pill">Run Python in your browser • input() supported • GitHub Pages ready</div>
+        </div>
+      </div>
+      <div class="status" id="py-status"><span class="dot red"></span> Pyodide loading…</div>
+    </header>
+
+    <div class="grid">
+      <aside class="panel sidebar">
+        <h2>Python Course</h2>
+        <div class="body">
+          <p class="footer">Pick a program to load it into the editor. Then provide any inputs (one per line) and press <b>Run ▶</b>.</p>
+        </div>
+        <ul class="course-list" id="courseList"></ul>
+      </aside>
+
+      <main class="panel">
+        <h2>Editor & Console</h2>
+        <div class="body">
+          <textarea id="code" class="code" spellcheck="false" placeholder="# Your Python code will appear here…"></textarea>
+          <div class="toolbar">
+            <button class="btn primary" id="runBtn">▶ Run (Shift+Enter)</button>
+            <button class="btn" id="clearOut">Clear Output</button>
+            <button class="btn" id="resetEnv">Reset Python</button>
+            <button class="btn" id="saveCode">Save Snippet</button>
+            <button class="btn danger" id="clearSaved">Clear Saved</button>
+          </div>
+          <label class="tag">stdin (inputs for input()) — one per line</label>
+          <textarea id="stdin" class="stdin" placeholder="e.g.\n5\n3\n+\n"></textarea>
+          <div class="console" id="console" aria-live="polite"></div>
+        </div>
+      </main>
+    </div>
+
+    <p class="footer">Tip: This is a single HTML file. Drop it into a GitHub repo and enable GitHub Pages. Works offline after first load.</p>
+  </div>
+
+  <!-- Auth Modal -->
+  <div id="authBackdrop" class="modal-backdrop">
+    <div class="modal">
+      <h3>Welcome to <b>Learn with Varma</b></h3>
+      <p class="otp-note">Sign in to continue. Demo OTP will be shown on screen (no server needed).</p>
+
+      <div id="step1">
+        <div class="field">
+          <label>Full Name</label>
+          <input id="name" placeholder="Your name" />
+        </div>
+        <div class="field">
+          <label>Phone Number</label>
+          <input id="phone" placeholder="10-digit number" />
+        </div>
+        <button class="btn primary" id="sendOtp">Send OTP</button>
+      </div>
+
+      <div id="step2" class="hidden">
+        <div class="field">
+          <label>Enter OTP</label>
+          <input id="otpInput" placeholder="6-digit OTP" />
+        </div>
+        <div class="otp-note">Demo OTP: <b id="demoOtp">—</b></div>
+        <div class="toolbar">
+          <button class="btn primary" id="verifyOtp">Verify</button>
+          <button class="btn" id="resendOtp">Resend OTP</button>
+        </div>
+      </div>
+
+      <div class="footer">By continuing you accept the demo-only OTP flow (no SMS/email is sent).</div>
+    </div>
+  </div>
+
+  <script>
+    // ===== Auth (Demo OTP) =====
+    const $ = sel => document.querySelector(sel);
+    const auth = { name:"", phone:"", otp:"" };
+
+    function makeOTP(){ return String(Math.floor(100000 + Math.random()*900000)); }
+    function showStep(step){
+      $('#step1').classList.toggle('hidden', step!==1);
+      $('#step2').classList.toggle('hidden', step!==2);
+    }
+    function startAuth(){
+      const saved = JSON.parse(localStorage.getItem('lwvarma_auth')||'null');
+      if(saved && saved.verified){
+        document.getElementById('authBackdrop').classList.add('hidden');
+        return;
+      }
+      showStep(1);
+    }
+    function sendOTP(){
+      const name=$('#name').value.trim();
+      const phone=$('#phone').value.trim();
+      if(!name || !/^\d{10}$/.test(phone)) { alert('Enter a valid name and 10-digit phone.'); return; }
+      auth.name=name; auth.phone=phone; auth.otp=makeOTP();
+      $('#demoOtp').textContent=auth.otp; // Demo display
+      showStep(2);
+    }
+    function verifyOTP(){
+      const v = $('#otpInput').value.trim();
+      if(v===auth.otp){
+        localStorage.setItem('lwvarma_auth', JSON.stringify({name:auth.name, phone:auth.phone, verified:true, ts:Date.now()}));
+        document.getElementById('authBackdrop').classList.add('hidden');
+      } else { alert('Incorrect OTP. Try again.'); }
+    }
+    function resendOTP(){ auth.otp=makeOTP(); $('#demoOtp').textContent=auth.otp; alert('New OTP generated.'); }
+
+    $('#sendOtp').addEventListener('click', sendOTP);
+    $('#verifyOtp').addEventListener('click', verifyOTP);
+    $('#resendOtp').addEventListener('click', resendOTP);
+
+    // ===== Pyodide Setup =====
+    let pyodide = null;
+    let inputBuffer = [];
+
+    function setStatus(ok){
+      const el = document.getElementById('py-status');
+      const dot = el.querySelector('.dot');
+      if(ok){ dot.classList.remove('red'); dot.classList.add('green'); el.lastChild.textContent=' Ready'; }
+      else { dot.classList.remove('green'); dot.classList.add('red'); el.lastChild.textContent=' Not ready'; }
+    }
+
+    async function bootPy(){
+      try{
+        self.languagePluginUrl = 'https://cdn.jsdelivr.net/pyodide/v0.24.1/full/';
+        importScripts = null; // just to avoid CSP linters; not used here
+      }catch(e){}
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/pyodide/v0.24.1/full/pyodide.js';
+      s.onload = async () => {
+        try{
+          pyodide = await loadPyodide({indexURL: 'https://cdn.jsdelivr.net/pyodide/v0.24.1/full/'});
+          // Wire stdout/err
+          pyodide.setStdout({ batched: (msg)=> appendOut(msg) });
+          pyodide.setStderr({ batched: (msg)=> appendOut(msg) });
+          // Wire stdin -> from inputBuffer or prompt
+          pyodide.setStdin({
+            readline(){
+              if(inputBuffer.length){ return inputBuffer.shift() + '\n'; }
+              const v = prompt('Program is asking for input() — type a value:');
+              return (v ?? '') + '\n';
+            }
+          });
+          setStatus(true);
+          // Load first snippet automatically
+          loadSnippet(0);
+        }catch(err){ appendOut('Pyodide failed to load: '+ err); setStatus(false); }
+      };
+      document.body.appendChild(s);
+    }
+
+    function appendOut(txt){ const c=$('#console'); c.textContent += txt; c.scrollTop=c.scrollHeight; }
+    function clearOut(){ $('#console').textContent=''; }
+
+    async function runCode(){
+      if(!pyodide){ alert('Python not ready yet.'); return; }
+      clearOut();
+      // Prepare stdin buffer
+      inputBuffer = ($('#stdin').value || '').split(/\r?\n/).filter(Boolean);
+      const src = $('#code').value;
+      try{
+        await pyodide.runPythonAsync(src);
+      }catch(err){ appendOut('\n[Error] '+ err + '\n'); }
+    }
+
+    async function resetEnv(){
+      if(!pyodide) return;
+      clearOut();
+      appendOut('Resetting Python runtime...\n');
+      // Full re-init for a clean state
+      pyodide.terminate?.();
+      pyodide = null; setStatus(false);
+      bootPy();
+    }
+
+    document.getElementById('runBtn').addEventListener('click', runCode);
+    document.getElementById('clearOut').addEventListener('click', clearOut);
+    document.getElementById('resetEnv').addEventListener('click', resetEnv);
+    document.getElementById('saveCode').addEventListener('click', ()=>{
+      localStorage.setItem('lwvarma_custom_code', $('#code').value);
+      alert('Saved to your browser.');
+    });
+    document.getElementById('clearSaved').addEventListener('click', ()=>{
+      localStorage.removeItem('lwvarma_custom_code');
+      alert('Cleared saved code.');
+    });
+    document.addEventListener('keydown', (e)=>{
+      if(e.key==='Enter' && e.shiftKey){ e.preventDefault(); runCode(); }
+    })
+
+    // ===== Course Snippets =====
+    const SNIPPETS = [
+      {title:'1. Hello World', code:`print("Hello, World!")`},
+      {title:'2. Add Two Numbers', code:`a = 5\nb = 3\nsum = a + b\nprint("Sum:", sum)`},
+      {title:'3. Check Even or Odd', code:`num = int(input("Enter a number: "))\nif num % 2 == 0:\n    print("Even")\nelse:\n    print("Odd")`},
+      {title:'4. Find the Largest of Three Numbers', code:`a = int(input("Enter first number: "))\nb = int(input("Enter second number: "))\nc = int(input("Enter third number: "))\n\nif a >= b and a >= c:\n    print("Largest:", a)\nelif b >= a and b >= c:\n    print("Largest:", b)\nelse:\n    print("Largest:", c)`},
+      {title:'5. Check Prime Number', code:`num = int(input("Enter a number: "))\nif num > 1:\n    for i in range(2, num):\n        if (num % i) == 0:\n            print("Not Prime")\n            break\n    else:\n        print("Prime")\nelse:\n    print("Not Prime")`},
+      {title:'6. Factorial of a Number', code:`num = int(input("Enter a number: "))\nfactorial = 1\n\nfor i in range(1, num + 1):\n    factorial *= i\n\nprint("Factorial:", factorial)`},
+      {title:'7. Fibonacci Series up to n terms', code:`n = int(input("How many terms? "))\na, b = 0, 1\ncount = 0\n\nwhile count < n:\n    print(a)\n    a, b = b, a + b\n    count += 1`},
+      {title:'8. Check Palindrome', code:`text = input("Enter a string: ")\nif text == text[::-1]:\n    print("Palindrome")\nelse:\n    print("Not Palindrome")`},
+      {title:'9. Simple Calculator', code:`a = float(input("Enter first number: "))\nb = float(input("Enter second number: "))\nop = input("Enter operation (+, -, *, /): ")\n\nif op == '+':\n    print("Result:", a + b)\nelif op == '-':\n    print("Result:", a - b)\nelif op == '*':\n    print("Result:", a * b)\nelif op == '/':\n    if b != 0:\n        print("Result:", a / b)\n    else:\n        print("Cannot divide by zero")\nelse:\n    print("Invalid operator")`},
+      {title:'10. Swap Two Numbers', code:`a = int(input("Enter first number: "))\nb = int(input("Enter second number: "))\n\na, b = b, a\n\nprint("After swapping:")\nprint("a =", a)\nprint("b =", b)`},
+      {title:'11. Check Leap Year', code:`year = int(input("Enter a year: "))\n\nif (year % 4 == 0 and year % 100 != 0) or (year % 400 == 0):\n    print("Leap Year")\nelse:\n    print("Not a Leap Year")`},
+      {title:'12. Reverse a String', code:`text = input("Enter a string: ")\nreversed_text = text[::-1]\nprint("Reversed String:", reversed_text)`},
+      {title:'13. Sum of Digits', code:`num = int(input("Enter a number: "))\ntotal = 0\n\nwhile num > 0:\n    total += num % 10\n    num //= 10\n\nprint("Sum of digits:", total)`},
+      {title:'14. Armstrong Number', code:`num = int(input("Enter a number: "))\nsum = 0\ntemp = num\n\nwhile temp > 0:\n    digit = temp % 10\n    sum += digit ** 3\n    temp //= 10\n\nif num == sum:\n    print("Armstrong Number")\nelse:\n    print("Not an Armstrong Number")`},
+      {title:'15. Count Vowels in a String', code:`text = input("Enter a string: ")\nvowels = "aeiouAEIOU"\ncount = 0\n\nfor char in text:\n    if char in vowels:\n        count += 1\n\nprint("Number of vowels:", count)`},
+      {title:'16. Print Multiplication Table', code:`num = int(input("Enter a number: "))\nfor i in range(1, 11):\n    print(f"{num} x {i} = {num * i}")`},
+      {title:'17. List All Prime Numbers in a Range', code:`start = int(input("Enter start: "))\nend = int(input("Enter end: "))\n\nfor num in range(start, end + 1):\n    if num > 1:\n        for i in range(2, num):\n            if num % i == 0:\n                break\n        else:\n            print(num, end=" ")`},
+      {title:'18. Check Perfect Number', code:`num = int(input("Enter a number: "))\nsum = 0\n\nfor i in range(1, num):\n    if num % i == 0:\n        sum += i\n\nif sum == num:\n    print("Perfect Number")\nelse:\n    print("Not a Perfect Number")`},
+      {title:'19. Convert Celsius to Fahrenheit', code:`celsius = float(input("Enter temperature in Celsius: "))\nfahrenheit = (celsius * 9/5) + 32\nprint("Temperature in Fahrenheit:", fahrenheit)`},
+      {title:'20. Find LCM (Lowest Common Multiple)', code:`def lcm(x, y):\n    if x > y:\n        greater = x\n    else:\n        greater = y\n\n    while True:\n        if (greater % x == 0) and (greater % y == 0):\n            return greater\n        greater += 1\n\na = int(input("Enter first number: "))\nb = int(input("Enter second number: "))\nprint("LCM:", lcm(a, b))`},
+      {title:'21. Find GCD (Greatest Common Divisor)', code:`import math\na = int(input("Enter first number: "))\nb = int(input("Enter second number: "))\nprint("GCD:", math.gcd(a, b))`},
+      {title:'22. Positive, Negative, or Zero', code:`num = float(input("Enter a number: "))\nif num > 0:\n    print("Positive")\nelif num < 0:\n    print("Negative")\nelse:\n    print("Zero")`},
+      {title:'23. Calculate Simple Interest', code:`p = float(input("Enter principal: "))\nr = float(input("Enter rate of interest: "))\nt = float(input("Enter time in years: "))\nsi = (p * r * t) / 100\nprint("Simple Interest:", si)`},
+      {title:'24. Count Words in a Sentence', code:`text = input("Enter a sentence: ")\nwords = text.split()\nprint("Number of words:", len(words))`},
+      {title:'25. Check for a Substring', code:`text = input("Enter main string: ")\nsub = input("Enter substring: ")\nif sub in text:\n    print("Substring found")\nelse:\n    print("Substring not found")`},
+      {title:'26. Remove Punctuation from a String', code:`import string\ntext = input("Enter a string: ")\ncleaned = "".join(char for char in text if char not in string.punctuation)\nprint("Without punctuation:", cleaned)`},
+      {title:'27. Calculate the Power of a Number', code:`base = float(input("Enter base: "))\nexp = int(input("Enter exponent: "))\nprint("Result:", base ** exp)`},
+      {title:'28. Decimal to Binary/Octal/Hex', code:`num = int(input("Enter a decimal number: "))\nprint("Binary:", bin(num))\nprint("Octal:", oct(num))\nprint("Hexadecimal:", hex(num))`},
+      {title:'29. Print Numbers in a Range (With Step)', code:`start = int(input("Start: "))\nend = int(input("End: "))\nstep = int(input("Step: "))\n\nfor i in range(start, end + 1, step):\n    print(i, end=" ")`},
+      {title:'30. ASCII Value of a Character', code:`char = input("Enter a character: ")\nprint("ASCII value of", char, "is", ord(char))`},
+      {title:'31. Vowel or Consonant', code:`char = input("Enter a character: ").lower()\n\nif char in 'aeiou':\n    print("Vowel")\nelif char.isalpha():\n    print("Consonant")\nelse:\n    print("Not an alphabet")`},
+      {title:'32. Create a List and Print All Elements', code:`items = ["apple", "banana", "cherry", "mango"]\nfor item in items:\n    print(item)`},
+      {title:'33. Sum of Elements in a List', code:`numbers = [10, 20, 30, 40, 50]\nprint("Sum:", sum(numbers))`},
+      {title:'34. Largest Element in a List', code:`numbers = [12, 45, 78, 34, 23]\nprint("Largest element:", max(numbers))`},
+      {title:'35. Sort a List in Ascending Order', code:`numbers = [5, 2, 9, 1, 7]\nnumbers.sort()\nprint("Sorted list:", numbers)`},
+      {title:'36. Count Occurrences of Each Element', code:`items = ['apple', 'banana', 'apple', 'cherry', 'banana']\ncount_dict = {}\n\nfor item in items:\n    count_dict[item] = count_dict.get(item, 0) + 1\n\nprint(count_dict)`},
+      {title:'37. Check if a List is Empty', code:`my_list = []\nif not my_list:\n    print("List is empty")\nelse:\n    print("List is not empty")`},
+      {title:'38. Remove Duplicates from a List', code:`items = [1, 2, 2, 3, 4, 4, 5]\nunique_items = list(set(items))\nprint("List without duplicates:", unique_items)`},
+      {title:'39. Reverse a List', code:`numbers = [10, 20, 30, 40, 50]\nnumbers.reverse()\nprint("Reversed list:", numbers)`},
+      {title:'40. Linear Search in a List', code:`numbers = [10, 20, 30, 40, 50]\nkey = int(input("Enter number to search: "))\n\nfound = False\nfor num in numbers:\n    if num == key:\n        found = True\n        break\n\nif found:\n    print("Found")\nelse:\n    print("Not found")`}
+    ];
+
+    function renderList(){
+      const ul = document.getElementById('courseList');
+      ul.innerHTML = '';
+      SNIPPETS.forEach((s, idx)=>{
+        const li = document.createElement('li');
+        const btn = document.createElement('button');
+        btn.textContent = s.title;
+        btn.addEventListener('click', ()=> loadSnippet(idx));
+        li.appendChild(btn); ul.appendChild(li);
+      })
+      const saved = localStorage.getItem('lwvarma_custom_code');
+      if(saved){ document.getElementById('code').value = saved; }
+    }
+    function loadSnippet(i){
+      document.getElementById('code').value = SNIPPETS[i].code;
+      document.getElementById('stdin').value = '';
+      clearOut();
+      appendOut(`Loaded: ${SNIPPETS[i].title}\n`);
+    }
+
+    // Init
+    startAuth();
+    renderList();
+    bootPy();
+  </script>
+</body>
+</html>
